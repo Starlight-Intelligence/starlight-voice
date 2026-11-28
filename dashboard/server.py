@@ -51,6 +51,23 @@ STATIC: dict[str, tuple[Path, str]] = {
     "/voice/voice.css": (VOICE / "voice.css", _CT_CSS),
     "/voice/voice.js": (VOICE / "voice.js", _CT_JS),
     "/voice/voice-runtime.mjs": (VOICE / "voice-runtime.mjs", _CT_JS),
+    # Canonical console path stays short enough to say out loud. The legacy
+    # deep path keeps working so old links and the README do not rot.
+    "/console": (DASH / "cockpit.html", _CT_HTML),
+    "/console/": (DASH / "cockpit.html", _CT_HTML),
+}
+
+# Slash-less and legacy paths redirect instead of 404. A 404 on /voice or
+# /dashboard/ reads as "the operator is down" when the server is healthy.
+REDIRECTS: dict[str, str] = {
+    "/voice": "/voice/",
+    "/voice/index": "/voice/",
+    "/dashboard": "/console",
+    "/dashboard/": "/console",
+    "/operator": "/console",
+    "/health": "/healthz",
+    "/api/healthz": "/healthz",
+    "/api/status": "/status",
 }
 
 
@@ -82,6 +99,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urlparse(self.path).path
+        target = REDIRECTS.get(path)
+        if target is not None:
+            self.send_response(301)  # permanent; browsers, curl and PowerShell 5.1 all follow it
+            self.send_header("location", target)
+            self.send_header("content-length", "0")
+            self.end_headers()
+            return
         if path == "/healthz":
             self._json(200, {"ok": True, "service": "starlight-voice-dashboard"})
             return
@@ -95,7 +119,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self._serve_file(*entry)
 
     def do_POST(self) -> None:
-        if urlparse(self.path).path != "/ratings":
+        if urlparse(self.path).path not in ("/ratings", "/api/ratings"):
             self.send_error(404, "Not found")
             return
 
@@ -159,7 +183,9 @@ def make_server(port: int | None = None) -> ThreadingHTTPServer:
 def main() -> None:
     server = make_server()
     host, port = server.server_address
-    print(f"Starlight Voice: http://{host}:{port}  (console at /dashboard/cockpit.html)")
+    print(f"Starlight Voice: http://{host}:{port}/  landing")
+    print(f"                http://{host}:{port}/voice/  voice")
+    print(f"                http://{host}:{port}/console  operator console")
     server.serve_forever()
 
 
