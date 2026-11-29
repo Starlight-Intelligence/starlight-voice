@@ -17,7 +17,7 @@ document. Keep them true in the same commit that changes the truth.
 | Path | Role |
 |---|---|
 | `tauri/` | Rust tray shell. Not built by default; `cargo build --release -p starlight-voice-tauri` |
-| `sidecar/src/starlight_voice/` | Python runtime: cognition router, dispatch, browser adapter, audio contract, activation |
+| `sidecar/src/starlight_voice/` | Python runtime: turn engine (`session.py`), cognition router, dispatch, browser adapter, audio contract, activation |
 | `sidecar/tests/` | Tests. Synthesized signals only; no microphone, no network |
 | `dashboard/server.py` | stdlib server. Holds the fail-closed route allowlist and the redirect table |
 | `dashboard/app.py` | ASGI transport (FastAPI + uvicorn). Imports the route tables from `server.py` |
@@ -30,8 +30,10 @@ document. Keep them true in the same commit that changes the truth.
 ```powershell
 $env:PYTHONPATH = "sidecar/src"
 python sidecar/tests/test_activation.py          # activation detector, 7 checks
+python sidecar/tests/test_session.py              # turn engine, 9 checks
+node --test dashboard/tests/audio-space.test.mjs  # audio space, 9 checks
 python -m uvicorn dashboard.app:app --host 127.0.0.1 --port 8765
-python dashboard/tests/probe_transport.py http://127.0.0.1:8765   # routes + WS meter
+python dashboard/tests/probe_transport.py http://127.0.0.1:8765   # routes + WS meter + one turn
 ```
 
 A change to routing, the transport, or activation is not done until the probe

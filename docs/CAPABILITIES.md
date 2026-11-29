@@ -15,6 +15,10 @@ This file separates real capabilities from planned ones.
 | Python tests | working | `python -m pytest sidecar/tests` |
 | Benchmark smoke | working | `python benchmarks/run.py --probe router --n 25` |
 | Agent CLI inventory | working through `arco` | `arco doctor` |
+| Turn engine over WebSocket (null providers) | working | `python dashboard/tests/probe_transport.py http://127.0.0.1:8765` |
+| Turn receipts with per-stage timings | working | `%USERPROFILE%\.starlight\voice\sessions\sessions-*.jsonl` |
+| Double-clap activation detector (offline) | working | `python sidecar/tests/test_activation.py` |
+| Audio space DSP: room, ducking, cues (offline) | working | `node --test dashboard/tests/audio-space.test.mjs` |
 
 ## Installed / Available On This Laptop
 
@@ -40,11 +44,13 @@ This file separates real capabilities from planned ones.
 
 | Capability | Why it matters |
 |---|---|
+| Real STT/TTS providers behind the engine protocols | `session.py` already defines `SttEngine`/`TtsEngine`; a provider is one class, not a rewrite |
 | Rust sidecar process manager | tray owns lifecycle instead of shelling out ad hoc |
 | Tray menu | pause, health, quit, settings |
 | Global PTT | the actual daily-driver interaction |
-| Audio capture/playback | first real voice loop |
-| Pipecat pipeline | provider-neutral realtime voice composition |
+| Audio capture/playback | microphone feeding the turn engine's PCM16 contract |
+| Pipecat pipeline | provider-neutral realtime voice composition for the live bake-off |
+| Microphone wiring for the clap detector | `activation.py` is proven offline; `sounddevice` is not installed on this box |
 | Browser-use live sandbox | real web task execution with receipts; package exists, policy and wiring pending |
 | MCP client | safe access to SIS/Arcanea/Codex tools |
 | Installer | one hidden scheduled task, no boot chaos |

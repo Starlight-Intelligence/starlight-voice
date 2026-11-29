@@ -49,6 +49,47 @@ def check_http(base: str) -> None:
         print(f"  {path:16} {got}")
 
 
+async def check_turn(base: str) -> None:
+    """One full turn over the socket: open, speak, close, expect spoken audio back."""
+    ws_url = base.replace("http://", "ws://").replace("https://", "wss://") + "/ws/audio"
+    async with websockets.connect(ws_url) as socket:
+        await socket.send(json.dumps({"type": "hello", "sample_rate": 48_000, "channels": 1}))
+        assert json.loads(await socket.recv())["type"] == "ready"
+
+        await socket.send(json.dumps({"type": "turn", "transcript": "hello"}))
+        started = json.loads(await socket.recv())
+        assert started["type"] == "turn-started", started
+        assert started["providers"]["stt"] == "null-stt", "the engine must name its providers honestly"
+
+        await socket.send(pcm16_tone())
+        meter = json.loads(await socket.recv())
+        assert meter["type"] == "meter", meter
+
+        await socket.send(json.dumps({"type": "turn-end", "confirmed": False}))
+
+        audio_bytes = 0
+        chunks = 0
+        result = None
+        while True:
+            message = await socket.recv()
+            if isinstance(message, bytes):
+                audio_bytes += len(message)
+                chunks += 1
+                continue
+            result = json.loads(message)
+            if result["type"] == "turn-result":
+                break
+            assert result["type"] == "meter", f"unexpected frame inside a turn: {result}"
+
+        assert result["outcome"] == "completed", result
+        assert result["transcript"] == "hello", result
+        assert audio_bytes > 0 and audio_bytes % 2 == 0, "reply audio must be whole PCM16 samples"
+        assert chunks > 1, "reply audio must be streamed in 20 ms chunks, not one blob"
+        stages = result["metrics"]["stages_ms"]
+        assert "mind_ms" in stages and "total_ms" in stages, stages
+        print(f"  turn             -> {result['outcome']} in {stages['total_ms']} ms, {chunks} audio chunks, reply: {result['reply'][:48]!r}")
+
+
 async def check_socket(base: str) -> None:
     ws_url = base.replace("http://", "ws://").replace("https://", "wss://") + "/ws/audio"
     async with websockets.connect(ws_url) as socket:
@@ -77,6 +118,7 @@ def main() -> int:
     check_http(base)
     print(f"WS   {base}/ws/audio")
     asyncio.run(check_socket(base))
+    asyncio.run(check_turn(base))
     print("PASS")
     return 0
 

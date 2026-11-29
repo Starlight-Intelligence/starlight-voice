@@ -33,8 +33,13 @@ sys.path.insert(0, str(DASHBOARD_DIR))
 # Single source of truth for reachability: the stdlib server's own tables.
 from server import REDIRECTS, STATIC, _system_status  # noqa: E402
 
+# The turn engine composes the spine: STT -> mind -> gate -> TTS -> receipt.
+# server.py has already put sidecar/src on sys.path, so the package imports clean.
+from starlight_voice.session import TurnEngine  # noqa: E402
+
 MAX_WS_FRAME_BYTES = 64 * 1024
 MAX_WS_FRAMES = 60 * 60 * 30  # ~30 min at 60 frames/s, a hard stop not a policy
+MAX_TURN_BYTES = 1024 * 1024  # ~10 s of canonical audio; longer is not an utterance
 
 app = FastAPI(
     title="Starlight Voice transport",
@@ -109,16 +114,26 @@ async def ws_audio(websocket: WebSocket) -> None:
 
     Client protocol:
         -> text  {"type":"hello","sample_rate":48000,"channels":1}
-        -> bytes PCM16LE mono frames (any size up to MAX_WS_FRAME_BYTES)
+        -> text  {"type":"turn","transcript":"optional client-side transcript"}
+        -> bytes PCM16LE mono frames (metered; while a turn is open, also collected)
+        -> text  {"type":"turn-end","confirmed":false}
+        -> text  {"type":"cancel"}                      barge-in
         -> text  {"type":"ping"}
     Server:
         <- text  {"type":"ready","sample_rate":48000}
+        <- text  {"type":"turn-started"}                ack of the open turn
         <- text  {"type":"meter","frames":n,"rms":x,"peak":y,"samples":z}
+        <- bytes  reply audio, canonical PCM16, 20 ms chunks
+        <- text  {"type":"turn-result", ...metrics}     one per completed turn
         <- text  {"type":"error","reason":"..."}
     """
     await websocket.accept()
     sample_rate = 48_000
     frames = 0
+    engine = TurnEngine()
+    collecting = False
+    turn_buffer = bytearray()
+    turn_hint: str | None = None
     try:
         while frames < MAX_WS_FRAMES:
             message = await websocket.receive()
@@ -133,25 +148,71 @@ async def ws_audio(websocket: WebSocket) -> None:
                 except json.JSONDecodeError:
                     await websocket.send_text(json.dumps({"type": "error", "reason": "invalid json"}))
                     continue
-                if control.get("type") == "hello":
+                message_type = control.get("type")
+                if message_type == "hello":
                     sample_rate = int(control.get("sample_rate", 48_000))
                     await websocket.send_text(
                         json.dumps({"type": "ready", "sample_rate": sample_rate})
                     )
-                elif control.get("type") == "ping":
+                elif message_type == "ping":
                     await websocket.send_text(json.dumps({"type": "pong", "frames": frames}))
+                elif message_type == "turn":
+                    collecting = True
+                    turn_buffer = bytearray()
+                    turn_hint = control.get("transcript") or None
+                    await websocket.send_text(
+                        json.dumps({"type": "turn-started", "providers": {"stt": engine.stt.name, "tts": engine.tts.name}})
+                    )
+                elif message_type == "turn-end":
+                    collecting = False
+                    result = await engine.run_turn(
+                        bytes(turn_buffer),
+                        hint=control.get("transcript") or turn_hint,
+                        confirmed=bool(control.get("confirmed", False)),
+                    )
+                    audio = result["audio"]
+                    chunk = 48_000 * 20 // 1000 * 2  # 20 ms of canonical PCM16
+                    for start in range(0, len(audio), chunk):
+                        await websocket.send_bytes(audio[start : start + chunk])
+                    await websocket.send_text(
+                        json.dumps(
+                            {
+                                "type": "turn-result",
+                                "outcome": result["outcome"],
+                                "transcript": result["transcript"],
+                                "reply": result["reply"],
+                                "route": result["route"],
+                                "metrics": result["metrics"],
+                            }
+                        )
+                    )
+                    turn_buffer = bytearray()
+                elif message_type == "cancel":
+                    await engine.cancel()
+                    collecting = False
+                    turn_buffer = bytearray()
+                    await websocket.send_text(json.dumps({"type": "cancelled"}))
                 continue
 
-            chunk = message.get("bytes")
-            if chunk is None:
+            chunk_data = message.get("bytes")
+            if chunk_data is None:
                 continue
-            if len(chunk) > MAX_WS_FRAME_BYTES:
+            if len(chunk_data) > MAX_WS_FRAME_BYTES:
                 await websocket.send_text(
                     json.dumps({"type": "error", "reason": "frame too large"})
                 )
                 break
             frames += 1
-            levels = _pcm16_levels(chunk)
+            if collecting:
+                if len(turn_buffer) + len(chunk_data) > MAX_TURN_BYTES:
+                    collecting = False
+                    turn_buffer = bytearray()
+                    await websocket.send_text(
+                        json.dumps({"type": "error", "reason": "turn audio too long"})
+                    )
+                else:
+                    turn_buffer.extend(chunk_data)
+            levels = _pcm16_levels(chunk_data)
             await websocket.send_text(
                 json.dumps(
                     {
