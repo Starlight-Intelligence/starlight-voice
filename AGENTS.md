@@ -23,7 +23,7 @@ document. Keep them true in the same commit that changes the truth.
 | `dashboard/app.py` | ASGI transport (FastAPI + uvicorn). Imports the route tables from `server.py` |
 | `dashboard/voice/` | The voice surface: mic-reactive signal core, guided turns, keyboard PTT |
 | `site/` | Landing page, static, no build step |
-| `docs/` | Spec, plan, capabilities, flows, provider options |
+| `docs/` | Spec, plan, capabilities, flows, provider options, multi-lane architecture (`MULTI-LANE-VOICE.md`) |
 
 ## Commands that must pass
 
