@@ -139,7 +139,10 @@ Configured in this harness today (verified in `~/.config/opencode/opencode.json`
 
 Missing, in priority order:
 
-1. `starlight-voice` MCP over the turn engine (the agent-native obligation)
+1. ~~`starlight-voice` MCP over the turn engine~~ — built: `mcp_server.py`
+   exposes `voice_turn`, `voice_status`, `voice_receipts` over stdio, tested
+   with a real JSON-RPC client. Register it in harness MCP configs once this
+   branch lands in the canonical checkout.
 2. Kitesurf MCP for the cloud browser lane
 3. The tunnel MCP in the diagram above
 

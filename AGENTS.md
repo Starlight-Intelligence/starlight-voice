@@ -17,7 +17,7 @@ document. Keep them true in the same commit that changes the truth.
 | Path | Role |
 |---|---|
 | `tauri/` | Rust tray shell. Not built by default; `cargo build --release -p starlight-voice-tauri` |
-| `sidecar/src/starlight_voice/` | Python runtime: turn engine (`session.py`), cognition router, dispatch, browser adapter, audio contract, activation |
+| `sidecar/src/starlight_voice/` | Python runtime: turn engine (`session.py`), MCP surface (`mcp_server.py`), cognition router, dispatch, browser adapter, audio contract, activation |
 | `sidecar/tests/` | Tests. Synthesized signals only; no microphone, no network |
 | `dashboard/server.py` | stdlib server. Holds the fail-closed route allowlist and the redirect table |
 | `dashboard/app.py` | ASGI transport (FastAPI + uvicorn). Imports the route tables from `server.py` |
