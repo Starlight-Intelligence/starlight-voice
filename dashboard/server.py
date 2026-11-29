@@ -51,6 +51,7 @@ STATIC: dict[str, tuple[Path, str]] = {
     "/voice/voice.css": (VOICE / "voice.css", _CT_CSS),
     "/voice/voice.js": (VOICE / "voice.js", _CT_JS),
     "/voice/voice-runtime.mjs": (VOICE / "voice-runtime.mjs", _CT_JS),
+    "/voice/audio-space.mjs": (VOICE / "audio-space.mjs", _CT_JS),
     # Canonical console path stays short enough to say out loud. The legacy
     # deep path keeps working so old links and the README do not rot.
     "/console": (DASH / "cockpit.html", _CT_HTML),
