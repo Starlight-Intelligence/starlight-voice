@@ -20,6 +20,7 @@ This file separates real capabilities from planned ones.
 | Double-clap activation detector (offline) | working | `python sidecar/tests/test_activation.py` |
 | Audio space DSP: room, ducking, cues (offline) | working | `node --test dashboard/tests/audio-space.test.mjs` |
 | MCP server over the turn engine | working | `python sidecar/tests/test_mcp_server.py` (real stdio client) |
+| Tunnel gateway (cloud to local seam) | working | `python sidecar/tests/test_tunnel.py` |
 
 ## Installed / Available On This Laptop
 

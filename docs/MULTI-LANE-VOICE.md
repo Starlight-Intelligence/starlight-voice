@@ -144,7 +144,10 @@ Missing, in priority order:
    with a real JSON-RPC client. Register it in harness MCP configs once this
    branch lands in the canonical checkout.
 2. Kitesurf MCP for the cloud browser lane
-3. The tunnel MCP in the diagram above
+3. ~~The tunnel MCP~~ — built: `tunnel.py` is the local half of the seam, a
+   fail-closed HTTP gateway (token-gated, rate-limited, approval gate intact,
+   every request receipted). What remains is deployment: a cloudflared
+   hostname pointed at it, and a token in Infisical rather than an env var.
 
 ## Open items, honestly
 
