@@ -17,6 +17,7 @@ Deliberate omissions:
 
 from __future__ import annotations
 
+import json
 import uuid
 from collections.abc import Iterable, Mapping
 from typing import Any
@@ -116,6 +117,38 @@ def custom(name: str, value: Any) -> dict[str, Any]:
     return _event(EventType.CUSTOM, name=name, value=value)
 
 
+def tool_call_events(call: Mapping[str, Any], parent_message_id: str | None = None) -> list[dict[str, Any]]:
+    """START -> ARGS -> END -> RESULT for one tool call.
+
+    The result is carried verbatim so a UI renders the real output rather than a
+    model's paraphrase of it. Arguments are JSON because the protocol streams
+    them as fragments that the client concatenates.
+    """
+    call_id = call.get("id")
+    name = call.get("name")
+    if not call_id or not name:
+        raise ValueError("a tool call needs an id and a name")
+
+    arguments = call.get("arguments") or {}
+    events = [
+        _event(EventType.TOOL_CALL_START, toolCallId=call_id, toolCallName=name, parentMessageId=parent_message_id),
+        _event(EventType.TOOL_CALL_ARGS, toolCallId=call_id, delta=json.dumps(arguments, sort_keys=True)),
+        _event(EventType.TOOL_CALL_END, toolCallId=call_id),
+    ]
+    result = call.get("result")
+    if result is not None:
+        events.append(
+            _event(
+                EventType.TOOL_CALL_RESULT,
+                messageId=parent_message_id,
+                toolCallId=call_id,
+                content=result,
+                role="tool",
+            )
+        )
+    return events
+
+
 def reply_to_events(
     reply: Mapping[str, Any],
     thread_id: str,
@@ -145,8 +178,14 @@ def reply_to_events(
                 "grounding": reply.get("grounding"),
             }
         ),
-        *text_message(message_id, "assistant", text),
     ]
+
+    # Tool calls precede the message that reports them, so a UI can render the
+    # real output first and the prose as its explanation.
+    for call in reply.get("toolCalls") or []:
+        events.extend(tool_call_events(call, parent_message_id=message_id))
+
+    events.extend(text_message(message_id, "assistant", text))
 
     proposed = reply.get("proposedTask")
     if proposed:

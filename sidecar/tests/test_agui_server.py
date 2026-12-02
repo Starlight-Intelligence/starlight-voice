@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path
 
 from starlight_voice import agui_events as agui
-from starlight_voice.agui_server import Runtime, serve, status_reply
+from starlight_voice.agui_server import Runtime, agent_runtime, serve, status_reply
 
 
 class TransportTests(unittest.TestCase):
@@ -124,6 +124,41 @@ class CapturedStreamTests(unittest.TestCase):
         )
         self.assertIn("transport is live", text)
         self.assertIn("nothing was interpreted", text)
+
+
+class AgentTransportTests(unittest.TestCase):
+    """The CLI runtime, over a real socket: a tool call must reach the client."""
+
+    def setUp(self):
+        self.httpd = serve(port=0, runtime=agent_runtime())
+        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread.start()
+        host, port = self.httpd.server_address[:2]
+        self.base = f"http://{host}:{port}"
+
+    def tearDown(self):
+        self.httpd.shutdown()
+        self.httpd.server_close()
+        self.thread.join(timeout=5)
+
+    def test_status_question_streams_a_tool_call_and_result(self):
+        body = json.dumps({"threadId": "t1", "runId": "r1", "message": "what is the estate status"}).encode()
+        req = urllib.request.Request(
+            self.base + "/agui", data=body, headers={"Content-Type": "application/json"}, method="POST"
+        )
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            raw = resp.read().decode("utf-8")
+
+        events = [json.loads(line[6:]) for line in raw.splitlines() if line.startswith("data: ")]
+        self.assertEqual(agui.validate_stream(events), [])
+        kinds = [e["type"] for e in events]
+        self.assertIn(agui.EventType.TOOL_CALL_START, kinds)
+        self.assertIn(agui.EventType.TOOL_CALL_RESULT, kinds)
+
+        result = next(e for e in events if e["type"] == agui.EventType.TOOL_CALL_RESULT)
+        payload = json.loads(result["content"])
+        self.assertIn("pendingEnvelopes", payload)
+        self.assertIn("heartbeatAgeHours", payload)
 
 
 if __name__ == "__main__":

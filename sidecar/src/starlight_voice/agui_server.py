@@ -139,6 +139,13 @@ def serve(host: str = "127.0.0.1", port: int = 8788, runtime: Runtime | None = N
     return ThreadingHTTPServer((host, port), make_handler(runtime or Runtime()))
 
 
+def agent_runtime() -> Runtime:
+    """The runtime the CLI serves: the deterministic tool-using agent."""
+    from .agent import DeterministicAgent
+
+    return Runtime(reply_fn=DeterministicAgent().respond)
+
+
 def main() -> int:  # pragma: no cover - exercised by hand, not by tests
     import argparse
 
@@ -147,7 +154,7 @@ def main() -> int:  # pragma: no cover - exercised by hand, not by tests
     parser.add_argument("--port", type=int, default=8788)
     args = parser.parse_args()
 
-    httpd = serve(args.host, args.port)
+    httpd = serve(args.host, args.port, agent_runtime())
     host, port = httpd.server_address[:2]
     print(f"ag-ui transport on http://{host}:{port}  (POST /agui, GET /health)")
     try:

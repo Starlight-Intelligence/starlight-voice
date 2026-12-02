@@ -1,0 +1,20 @@
+data: {"type": "RUN_STARTED", "threadId": "t-agent", "runId": "r-agent"}
+
+data: {"type": "STATE_SNAPSHOT", "snapshot": {"mode": "deterministic-tools", "detectedLanguage": null, "grounding": {"tool": "estate_status", "observedAt": "2026-11-11"}}}
+
+data: {"type": "TOOL_CALL_START", "toolCallId": "tc_9d665440a12d", "toolCallName": "estate_status", "parentMessageId": "msg_73d986354762"}
+
+data: {"type": "TOOL_CALL_ARGS", "toolCallId": "tc_9d665440a12d", "delta": "{}"}
+
+data: {"type": "TOOL_CALL_END", "toolCallId": "tc_9d665440a12d"}
+
+data: {"type": "TOOL_CALL_RESULT", "messageId": "msg_73d986354762", "toolCallId": "tc_9d665440a12d", "content": "{\"allocationSchema\": \"starlight.fleet-allocation.v2\", \"allocationUpdated\": \"2026-11-11\", \"heartbeatAgeHours\": {\"c940\": 1.0, \"yogabook\": 0.2}, \"pendingByMachine\": {\"yogabook\": 1}, \"pendingEnvelopes\": 1}", "role": "tool"}
+
+data: {"type": "TEXT_MESSAGE_START", "messageId": "msg_73d986354762", "role": "assistant"}
+
+data: {"type": "TEXT_MESSAGE_CONTENT", "messageId": "msg_73d986354762", "delta": "1 pending envelope(s). Stalest heartbeat 1.0 h, freshest 0.2 h. Allocation starlight.fleet-allocation.v2 updated 2026-11-11. Read from disk by the estate_status tool, not summarised by a model."}
+
+data: {"type": "TEXT_MESSAGE_END", "messageId": "msg_73d986354762"}
+
+data: {"type": "RUN_FINISHED", "runId": "r-agent", "outcome": {"type": "success"}}
+
