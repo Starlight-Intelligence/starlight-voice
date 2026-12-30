@@ -24,7 +24,7 @@ Later sidecar work will also require:
 ## Clone
 
 ```powershell
-git clone https://github.com/frankxai/starlight-voice.git C:\Users\frank\starlight-voice
+git clone https://github.com/Starlight-Intelligence/starlight-voice.git C:\Users\frank\starlight-voice
 cd C:\Users\frank\starlight-voice
 ```
 

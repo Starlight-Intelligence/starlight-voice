@@ -46,7 +46,7 @@ For browser voice, Python 3.12 or newer and your own provider account are enough
 The Rust tray is optional. Choose a workspace you own and run:
 
 ```powershell
-git clone https://github.com/frankxai/starlight-voice.git starlight-voice
+git clone https://github.com/Starlight-Intelligence/starlight-voice.git
 cd starlight-voice
 py -3.12 -m venv .venv
 . ./.venv/Scripts/Activate.ps1
@@ -85,9 +85,8 @@ cargo build --release -p starlight-voice-tauri
 Run sidecar tests:
 
 ```powershell
-python -m pip install pytest
-$env:PYTHONPATH = "sidecar/src"
-python -m pytest sidecar/tests
+python -m pip install -e "./sidecar[providers,dev]"
+python -m pytest sidecar/tests -q
 ```
 
 Inspect this machine:
@@ -162,8 +161,8 @@ set a same-origin `brokerPrefix` and `workletPath`, then explicitly mount and di
 its controls. Disposal stops owned media and removes page listeners, including when
 capability discovery is still pending. See the embedding section in
 `docs/ARCHITECTURE-2026-10-10.md`. Command Center's existing Voice page and fixed
-same-origin broker relay are implemented in
-[draft PR 70](https://github.com/Starlight-Intelligence/starlight-command-center/pull/70), with a
+same-origin broker relay are implemented in a
+draft pull request in the private `starlight-command-center` repository, with a
 synthetic three-width mission/Stop journey. Deployment and real audio acceptance
 remain open.
 
